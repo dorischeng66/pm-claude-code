@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PM 團隊 Claude Code 入門指南</title>
+  <style>
+    :root {
+      --primary: #6C63FF;
+      --secondary: #FF6584;
+      --accent: #43B97F;
+      --dark: #1E1E2E;
+      --light: #F8F9FF;
+      --gray: #6B7280;
+      --card-bg: #FFFFFF;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--light);
+      color: var(--dark);
+      line-height: 1.7;
+    }
+
+    /* HERO */
+    .hero {
+      background: linear-gradient(135deg, #6C63FF 0%, #8B5CF6 50%, #EC4899 100%);
+      color: white;
+      padding: 80px 24px 100px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 60%);
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 6px 20px;
+      border-radius: 50px;
+      font-size: 14px;
+      margin-bottom: 24px;
+      letter-spacing: 1px;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 5vw, 52px);
+      font-weight: 800;
+      margin-bottom: 16px;
+      line-height: 1.2;
+    }
+    .hero h1 span { color: #FCD34D; }
+    .hero p {
+      font-size: clamp(16px, 2vw, 20px);
+      opacity: 0.9;
+      max-width: 600px;
+      margin: 0 auto 40px;
+    }
+    .hero-buttons {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 14px 32px;
+      border-radius: 50px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-white {
+      background: white;
+      color: var(--primary);
+    }
+    .btn-white:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.2); }
+    .btn-outline {
+      background: transparent;
+      color: white;
+      border: 2px solid rgba(255,255,255,0.6);
+    }
+    .btn-outline:hover { background: rgba(255,255,255,0.1); }
+
+    /* SECTION */
+    .section {
+      padding: 80px 24px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .section-title {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+    .section-title .tag {
+      display: inline-block;
+      background: #EDE9FE;
+      color: var(--primary);
+      padding: 4px 16px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+    .section-title h2 {
+      font-size: clamp(24px, 4vw, 38px);
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .section-title p {
+      color: var(--gray);
+      font-size: 17px;
+      max-width: 550px;
+      margin: 0 auto;
+    }
+
+    /* WHAT IS */
+    .what-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .what-text h3 { font-size: 26px; font-weight: 700; margin-bottom: 16px; }
+    .what-text p { color: var(--gray); margin-bottom: 20px; font-size: 16px; }
+    .highlight-box {
+      background: linear-gradient(135deg, #EDE9FE, #FCE7F3);
+      border-left: 4px solid var(--primary);
+      padding: 20px 24px;
+      border-radius: 0 12px 12px 0;
+      margin-top: 24px;
+    }
+    .highlight-box p { color: var(--dark); font-weight: 500; margin: 0; }
+    .what-visual {
+      background: var(--dark);
+      border-radius: 20px;
+      padding: 32px;
+      color: white;
+      font-family: monospace;
+      font-size: 14px;
+      line-height: 1.8;
+      box-shadow: 0 20px 60px rgba(108,99,255,0.2);
+    }
+    .code-line { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+    .code-prompt { color: #6C63FF; font-weight: bold; flex-shrink: 0; }
+    .code-user { color: #FCD34D; }
+    .code-claude { color: #43B97F; }
+    .code-divider { border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 16px 0; }
+
+    /* USE CASES */
+    .cases-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+    .case-card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      border: 1px solid rgba(108,99,255,0.08);
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .case-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+    }
+    .case-card.purple::before { background: linear-gradient(90deg, #6C63FF, #8B5CF6); }
+    .case-card.pink::before { background: linear-gradient(90deg, #EC4899, #F472B6); }
+    .case-card.green::before { background: linear-gradient(90deg, #43B97F, #34D399); }
+    .case-card.orange::before { background: linear-gradient(90deg, #F59E0B, #FCD34D); }
+    .case-card.blue::before { background: linear-gradient(90deg, #3B82F6, #60A5FA); }
+    .case-card.red::before { background: linear-gradient(90deg, #EF4444, #F87171); }
+    .case-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.12); }
+    .case-icon {
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+    .case-card.purple .case-icon { background: #EDE9FE; }
+    .case-card.pink .case-icon { background: #FCE7F3; }
+    .case-card.green .case-icon { background: #D1FAE5; }
+    .case-card.orange .case-icon { background: #FEF3C7; }
+    .case-card.blue .case-icon { background: #DBEAFE; }
+    .case-card.red .case-icon { background: #FEE2E2; }
+    .case-card h4 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+    .case-card p { color: var(--gray); font-size: 14px; margin-bottom: 16px; }
+    .case-example {
+      background: #F8F9FF;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--primary);
+      font-style: italic;
+    }
+    .case-example::before { content: '💬 '; }
+
+    /* STEPS */
+    .steps-bg { background: var(--dark); padding: 80px 24px; }
+    .steps-inner { max-width: 900px; margin: 0 auto; }
+    .steps-bg .section-title .tag { background: rgba(108,99,255,0.3); color: #A78BFA; }
+    .steps-bg .section-title h2 { color: white; }
+    .steps-bg .section-title p { color: rgba(255,255,255,0.6); }
+    .steps-list { display: flex; flex-direction: column; gap: 0; }
+    .step-item {
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+      padding: 32px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .step-item:last-child { border-bottom: none; }
+    .step-num {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6C63FF, #EC4899);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 800;
+      color: white;
+      flex-shrink: 0;
+    }
+    .step-content h4 { color: white; font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .step-content p { color: rgba(255,255,255,0.65); font-size: 15px; margin-bottom: 12px; }
+    .step-tag {
+      display: inline-block;
+      background: rgba(108,99,255,0.25);
+      color: #A78BFA;
+      padding: 4px 12px;
+      border-radius: 50px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* TIPS */
+    .tips-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .tip-card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .tip-emoji { font-size: 28px; flex-shrink: 0; }
+    .tip-card h5 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .tip-card p { font-size: 13px; color: var(--gray); }
+
+    /* CTA */
+    .cta-section {
+      background: linear-gradient(135deg, #6C63FF, #EC4899);
+      padding: 80px 24px;
+      text-align: center;
+      color: white;
+    }
+    .cta-section h2 { font-size: clamp(24px, 4vw, 40px); font-weight: 800; margin-bottom: 16px; }
+    .cta-section p { font-size: 18px; opacity: 0.9; margin-bottom: 40px; }
+
+    /* FOOTER */
+    footer {
+      background: var(--dark);
+      color: rgba(255,255,255,0.5);
+      text-align: center;
+      padding: 32px 24px;
+      font-size: 14px;
+    }
+    footer span { color: var(--primary); }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .what-grid { grid-template-columns: 1fr; }
+      .hero { padding: 60px 24px 80px; }
+    }
+
+    /* SCROLL ANIMATION */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .fade-in.visible { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">🚀 PM 團隊 AI 工具入門</div>
+  <h1>用 <span>Claude Code</span> 讓<br>PM 工作效率翻倍</h1>
+  <p>不需要寫程式，用說話就能讓 AI 幫你處理需求文件、數據分析、簡報草稿</p>
+  <div class="hero-buttons">
+    <a href="#usecases" class="btn btn-white">✨ 看看能做什麼</a>
+    <a href="#steps" class="btn btn-outline">📖 開始學習</a>
+  </div>
+</section>
+
+<!-- WHAT IS -->
+<section class="section">
+  <div class="what-grid">
+    <div class="what-text fade-in">
+      <h3>Claude Code 是什麼？</h3>
+      <p>Claude Code 是 Anthropic 開發的 AI 助理工具，讓你直接用自然語言下指令，就能完成過去需要花很多時間的工作。</p>
+      <p>對 PM 來說，最大的價值是：不需要懂程式，也能讓 AI 幫你查資料、整理文件、分析問題、甚至直接產出可用的工具。</p>
+      <div class="highlight-box">
+        <p>💡 <strong>一句話理解：</strong>你說「幫我整理這份會議記錄並產出 Action Items」，Claude 就做好給你。</p>
+      </div>
+    </div>
+    <div class="what-visual fade-in">
+      <div class="code-line">
+        <span class="code-prompt">Doris ›</span>
+        <span class="code-user">幫我把這份需求文件轉成 User Story 格式，並標出風險點</span>
+      </div>
+      <hr class="code-divider">
+      <div class="code-line">
+        <span class="code-prompt">Claude ›</span>
+        <span class="code-claude">好的，以下是整理後的 User Story：<br><br>
+          ✅ As a 玩家，I want to...<br>
+          ✅ Acceptance Criteria：...<br>
+          ⚠️ 風險：邊界案例未定義（建議補充）<br>
+          ⚠️ 風險：與 VIP 系統可能衝突
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- USE CASES -->
+<section id="usecases" style="background: #F0EFFF; padding: 80px 0;">
+  <div class="section">
+    <div class="section-title fade-in">
+      <div class="tag">USE CASES</div>
+      <h2>PM 可以拿來做什麼？</h2>
+      <p>這些都不需要寫程式，用說話就能完成</p>
+    </div>
+    <div class="cases-grid">
+      <div class="case-card purple fade-in">
+        <div class="case-icon">📝</div>
+        <h4>需求文件自動整理</h4>
+        <p>把雜亂的需求說明，自動轉換成格式化的 User Story 或 PRD 草稿</p>
+        <div class="case-example">幫我把這段對話記錄整理成需求文件</div>
+      </div>
+      <div class="case-card pink fade-in">
+        <div class="case-icon">📊</div>
+        <h4>數據分析與視覺化</h4>
+        <p>把 Excel 或 CSV 丟給 Claude，自動分析趨勢、找出異常、產出圖表</p>
+        <div class="case-example">分析這份 Sprint 數據，告訴我哪些項目卡最久</div>
+      </div>
+      <div class="case-card green fade-in">
+        <div class="case-icon">🗓️</div>
+        <h4>Sprint 規劃輔助</h4>
+        <p>協助排序 Backlog 優先級、估算工作量、產出 Sprint 甘特圖</p>
+        <div class="case-example">幫我根據優先級重新排列這 15 張票並估算時程</div>
+      </div>
+      <div class="case-card orange fade-in">
+        <div class="case-icon">🎯</div>
+        <h4>OKR / KPI 設計</h4>
+        <p>根據業務目標，協助設計可量化的 OKR 指標與衡量方式</p>
+        <div class="case-example">幫我設計 Q3 新客留存的 OKR，目標是留存率提升 10%</div>
+      </div>
+      <div class="case-card blue fade-in">
+        <div class="case-icon">💌</div>
+        <h4>跨部門溝通文件</h4>
+        <p>快速產出給工程師的規格說明、給主管的進度報告、給 RD 的 API 需求</p>
+        <div class="case-example">幫我寫一封給工程師說明這次需求變更的郵件</div>
+      </div>
+      <div class="case-card red fade-in">
+        <div class="case-icon">🔍</div>
+        <h4>競品分析報告</h4>
+        <p>快速彙整競品資料、整理功能差異表、產出分析摘要</p>
+        <div class="case-example">幫我比較這三個競品的 VIP 系統設計差異</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STEPS -->
+<section id="steps" class="steps-bg">
+  <div class="steps-inner">
+    <div class="section-title fade-in">
+      <div class="tag">GET STARTED</div>
+      <h2>第一次使用，這樣開始</h2>
+      <p>跟著這 5 個步驟，今天就能上手</p>
+    </div>
+    <div class="steps-list">
+      <div class="step-item fade-in">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h4>安裝 Claude Code 桌面版</h4>
+          <p>前往 claude.ai/code 下載桌面版，安裝完成後用 Google 帳號登入（需 Pro 方案以上）</p>
+          <span class="step-tag">約 5 分鐘</span>
+        </div>
+      </div>
+      <div class="step-item fade-in">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h4>打開對話框，直接說中文</h4>
+          <p>不需要任何設定，打開 Claude Code 就可以用中文跟它說話。把你想做的事情直接描述給它聽。</p>
+          <span class="step-tag">馬上可以試</span>
+        </div>
+      </div>
+      <div class="step-item fade-in">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h4>拖曳文件進去</h4>
+          <p>會議記錄、Excel、PDF 都可以直接拖進對話框，然後說「幫我分析這份文件」就好</p>
+          <span class="step-tag">支援多種格式</span>
+        </div>
+      </div>
+      <div class="step-item fade-in">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <h4>連接你的工具（進階）</h4>
+          <p>透過 MCP 連接 Jira、Confluence、Google Drive、NotebookLM 等工具，讓 Claude 直接存取你的資料</p>
+          <span class="step-tag">選配</span>
+        </div>
+      </div>
+      <div class="step-item fade-in">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <h4>養成每天用的習慣</h4>
+          <p>每次遇到「這件事很繁瑣」的時刻，先問一下 Claude 能不能幫你處理。用久了自然會找到最適合自己的工作流程</p>
+          <span class="step-tag">關鍵</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIPS -->
+<section class="section">
+  <div class="section-title fade-in">
+    <div class="tag">PRO TIPS</div>
+    <h2>讓 Claude 更好用的小技巧</h2>
+    <p>這些習慣能讓你的 AI 體驗差很多</p>
+  </div>
+  <div class="tips-grid">
+    <div class="tip-card fade-in">
+      <div class="tip-emoji">🎯</div>
+      <div>
+        <h5>說清楚你要什麼格式</h5>
+        <p>「用條列清單」、「表格」、「500字以內」，格式越清楚，輸出越好用</p>
+      </div>
+    </div>
+    <div class="tip-card fade-in">
+      <div class="tip-emoji">🔄</div>
+      <div>
+        <h5>不滿意就說「再改一次」</h5>
+        <p>Claude 的對話是連貫的，直接說「第二點太模糊，幫我具體一點」就好</p>
+      </div>
+    </div>
+    <div class="tip-card fade-in">
+      <div class="tip-emoji">📋</div>
+      <div>
+        <h5>給它背景資訊</h5>
+        <p>告訴它「我是博弈平台的 PO」、「這份文件是給工程師看的」，輸出會更精準</p>
+      </div>
+    </div>
+    <div class="tip-card fade-in">
+      <div class="tip-emoji">📁</div>
+      <div>
+        <h5>直接丟原始資料</h5>
+        <p>不用先整理好，把雜亂的原始資料丟給 Claude，讓它幫你整理</p>
+      </div>
+    </div>
+    <div class="tip-card fade-in">
+      <div class="tip-emoji">💾</div>
+      <div>
+        <h5>好用的 Prompt 存起來</h5>
+        <p>遇到常用的指令模板，存到 Notion 或備忘錄，下次直接複製使用</p>
+      </div>
+    </div>
+    <div class="tip-card fade-in">
+      <div class="tip-emoji">🤝</div>
+      <div>
+        <h5>分享給團隊</h5>
+        <p>把你覺得好用的 Prompt 分享給同事，一起建立團隊的 AI 工作流程</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2 class="fade-in">現在就試試看 🚀</h2>
+  <p class="fade-in">打開 Claude Code，說一句「幫我整理今天的會議記錄」<br>感受 AI 幫你省下來的第一個小時</p>
+  <a href="https://claude.ai/code" target="_blank" class="btn btn-white fade-in">前往 Claude Code →</a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>由 <span>PO 團隊</span> 製作 · 2026 · 讓每一位 PM 都能善用 AI</p>
+</footer>
+
+<script>
+  // Scroll animation
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+  // Smooth scroll
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+</script>
+
+</body>
+</html>
